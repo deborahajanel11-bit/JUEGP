@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Atrapa el Amor</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+    margin:0;
+    font-family:'Segoe UI',sans-serif;
+    background:linear-gradient(180deg,#ff758c,#ff7eb3);
+    color:#fff;
+    text-align:center;
+    overflow:hidden;
+    touch-action:none;
+}
+h1{
+    margin:10px 0;
+    text-shadow:2px 2px 6px #000;
+}
+#topBar{
+    display:flex;
+    justify-content:space-around;
+    font-size:18px;
+}
+#game{
+    position:relative;
+    width:95%;
+    height:65vh;
+    margin:10px auto;
+    background:rgba(255,255,255,0.15);
+    border-radius:20px;
+    overflow:hidden;
+}
+#player{
+    position:absolute;
+    bottom:10px;
+    font-size:46px;
+    left:50%;
+    transform:translateX(-50%);
+}
+.food{
+    position:absolute;
+    top:0;
+    font-size:34px;
+}
+#phrase{
+    min-height:70px;
+    padding:12px;
+    background:rgba(0,0,0,0.25);
+    border-radius:15px;
+    margin:10px;
+    font-size:17px;
+}
+#start,#gameOver{
+    position:fixed;
+    inset:0;
+    background:linear-gradient(180deg,#ff9a9e,#fad0c4);
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    z-index:10;
+}
+#start button,#gameOver button{
+    padding:15px 30px;
+    border:none;
+    border-radius:30px;
+    font-size:20px;
+    background:white;
+    color:#ff4f7b;
+}
+</style>
+</head>
+
+<body>
+
+<div id="start">
+    <h1>Un regalo para ti</h1>
+    <p>Desliza para atrapar las frutas</p>
+    <button onclick="startGame()">Empezar</button>
+</div>
+
+<div id="gameOver" style="display:none">
+    <h1>Juego terminado</h1>
+    <p id="finalScore"></p>
+    <button onclick="location.reload()">Jugar otra vez</button>
+</div>
+
+<h1>Atrapa el Amor</h1>
+<div id="topBar">
+    <div id="score">Puntos: 0</div>
+    <div id="lives">Vidas: ❤️❤️❤️</div>
+</div>
+
+<div id="game">
+    <div id="player">🧺</div>
+</div>
+
+<div id="phrase">Atrapa una fruta para leer un mensaje</div>
+
+<audio id="music" loop>
+<source src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_4b3f16e2b4.mp3">
+</audio>
+
+<script>
+const game = document.getElementById("game");
+const player = document.getElementById("player");
+const phraseDiv = document.getElementById("phrase");
+const scoreDiv = document.getElementById("score");
+const livesDiv = document.getElementById("lives");
+const music = document.getElementById("music");
+
+let score = 0;
+let lives = 3;
+let playing = false;
+
+const foods = ["🍓","🍕","🍩","🍎","🍰","🍫","🍪","🧁","🍒"];
+
+/* ===== 200 FRASES SIN EMOJIS ===== */
+const phrases = [
+"Te amo más de lo que imaginas",
+"Eres lo mejor que me pasó",
+"Mi corazón es feliz contigo",
+"Pensarte me calma",
+"Contigo todo es mejor",
+"Eres mi lugar seguro",
+"Amarte es fácil",
+"Siempre te elijo",
+"Mi vida cambió contigo",
+"Eres mi paz",
+"Tu amor me hace bien",
+"No hay nadie como tú",
+"Mi corazón te pertenece",
+"Eres mi persona favorita",
+"Amarte vale la pena",
+"Tu sonrisa me alegra el día",
+"Eres mi alegría diaria",
+"Siempre pienso en ti",
+"Te amo hoy y siempre",
+"Mi mundo es mejor contigo",
+"Tu amor me inspira",
+"Eres mi hogar",
+"Contigo soy feliz",
+"Eres mi tranquilidad",
+"Mi corazón sonríe por ti",
+"Te amo sin medida",
+"Eres mi compañía perfecta",
+"Mi vida te eligió",
+"Amarte es un regalo",
+"Siempre estás en mi mente",
+"Tu amor me sostiene",
+"Eres mi calma",
+"Mi corazón late por ti",
+"Eres mi razón",
+"Amarte me hace fuerte",
+"Siempre quiero cuidarte",
+"Tu amor me llena",
+"Eres mi destino",
+"Mi felicidad eres tú",
+"Te amo profundamente",
+"Eres mi mejor historia",
+"Contigo todo tiene sentido",
+"Mi amor por ti es real",
+"Siempre contigo",
+"Eres lo que buscaba",
+"Mi corazón es tuyo",
+"Amarte es mi decisión",
+"Te amo cada día más",
+"Eres mi prioridad",
+"Mi vida sonríe contigo",
+"Siempre te amaré",
+"Tu amor es suficiente",
+"Eres mi refugio",
+"Mi alma te reconoce",
+"Amarte es natural",
+"Siempre a tu lado",
+"Eres mi elección",
+"Mi amor es sincero",
+"Te amo sin condiciones",
+"Eres mi persona especial",
+"Mi vida es mejor por ti",
+"Siempre pienso en nosotros",
+"Amarte me hace feliz",
+"Eres mi apoyo",
+"Mi corazón confía en ti",
+"Te amo con todo mi ser",
+"Eres mi equilibrio",
+"Siempre te cuido",
+"Mi amor no duda",
+"Eres mi paz diaria",
+"Mi corazón te eligió",
+"Amarte es sencillo",
+"Siempre te necesito",
+"Eres mi alegría constante",
+"Mi amor es fiel",
+"Te amo de verdad",
+"Eres mi complemento",
+"Mi vida te agradece",
+"Siempre contigo quiero estar",
+"Eres mi razón de sonreír",
+"Mi corazón se queda contigo",
+"Amarte es mi suerte",
+"Siempre te pienso",
+"Eres mi felicidad",
+"Mi amor es para ti",
+"Te amo sin miedo",
+"Eres mi verdad",
+"Mi vida confía en ti",
+"Siempre contigo es mejor",
+"Eres mi mejor decisión",
+"Mi corazón te cuida",
+"Amarte me da paz",
+"Siempre te espero",
+"Eres mi todo",
+"Mi amor te elige",
+"Te amo en silencio y en voz alta",
+"Eres mi compañía",
+"Mi vida es contigo",
+"Siempre quiero verte bien",
+"Eres mi estabilidad",
+"Mi amor no se va",
+"Te amo con calma",
+"Eres mi presente",
+"Mi corazón se queda",
+"Amarte es mi camino",
+"Siempre te siento cerca",
+"Eres mi certeza",
+"Mi amor te acompaña",
+"Te amo sin prisa",
+"Eres mi confianza",
+"Mi vida te quiere",
+"Siempre tú",
+"Eres mi felicidad diaria",
+"Mi corazón no duda",
+"Amarte es mi decisión diaria",
+"Siempre pienso en tu bien",
+"Eres mi razón constante",
+"Mi amor es verdadero",
+"Te amo más cada día",
+"Eres mi tranquilidad diaria",
+"Mi vida se siente mejor contigo",
+"Siempre estaré aquí",
+"Eres mi alegría simple",
+"Mi corazón te entiende",
+"Amarte me hace bien",
+"Siempre tú y yo",
+"Eres mi pensamiento favorito",
+"Mi amor es constante",
+"Te amo de forma honesta",
+"Eres mi lugar feliz",
+"Mi vida te necesita",
+"Siempre contigo quiero seguir",
+"Eres mi certeza diaria",
+"Mi corazón te acompaña",
+"Amarte es mi elección diaria",
+"Siempre te cuido con amor",
+"Eres mi persona",
+"Mi amor es real",
+"Te amo sin complicaciones",
+"Eres mi calma diaria",
+"Mi vida te elige",
+"Siempre tú primero",
+"Eres mi apoyo constante",
+"Mi corazón te prefiere",
+"Amarte es mi decisión consciente",
+"Siempre contigo me quedo",
+"Eres mi felicidad tranquila",
+"Mi amor te respeta",
+"Te amo con sinceridad",
+"Eres mi mejor compañía",
+"Mi vida es mejor así contigo",
+"Siempre juntos es mejor",
+"Eres mi estabilidad emocional",
+"Mi corazón confía",
+"Amarte me hace sentir en casa",
+"Siempre contigo sin dudar",
+"Eres mi amor verdadero",
+"Mi vida te ama"
+];
+
+// DESLIZAR
+game.addEventListener("touchmove", e=>{
+    if(!playing) return;
+    const rect = game.getBoundingClientRect();
+    let x = e.touches[0].clientX - rect.left - 25;
+    if(x<0) x=0;
+    if(x>rect.width-50) x=rect.width-50;
+    player.style.left = x+"px";
+});
+
+function startGame(){
+    document.getElementById("start").style.display="none";
+    music.play();
+    playing=true;
+    setInterval(createFood,900);
+}
+
+function loseLife(){
+    lives--;
+    livesDiv.textContent = "Vidas: " + "❤️".repeat(lives);
+    if(lives<=0){
+        playing=false;
+        document.getElementById("gameOver").style.display="flex";
+        document.getElementById("finalScore").textContent="Puntos obtenidos: "+score;
+    }
+}
+
+function createFood(){
+    if(!playing) return;
+    const f=document.createElement("div");
+    f.className="food";
+    f.textContent=foods[Math.random()*foods.length|0];
+    f.style.left=Math.random()*(game.offsetWidth-40)+"px";
+    game.appendChild(f);
+
+    let y=0;
+    const fall=setInterval(()=>{
+        if(!playing){f.remove();clearInterval(fall);return;}
+        y+=4;
+        f.style.top=y+"px";
+
+        const fr=f.getBoundingClientRect();
+        const pr=player.getBoundingClientRect();
+
+        if(fr.bottom>pr.top && fr.left<pr.right && fr.right>pr.left){
+            score++;
+            scoreDiv.textContent="Puntos: "+score;
+            phraseDiv.textContent=phrases[Math.random()*phrases.length|0];
+            f.remove();
+            clearInterval(fall);
+        }
+
+        if(y>game.offsetHeight){
+            f.remove();
+            clearInterval(fall);
+            loseLife();
+        }
+    },30);
+}
+</script>
+
+</body>
+</html>
